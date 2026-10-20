@@ -1,21 +1,3 @@
-// TODO brauchen wir diese Konvertierung überhaupt?
-export function rad2deg(coordinates) {
-    return Object.fromEntries(
-        Object.entries(coordinates).map(([ key, value ]) => [ key, value * 180 / Math.PI ])
-    );
-}
-
-// export function createCameraPolygon(pos, fov) {
-//     const halfHorizontal = fov.horizontal / 2;
-//     const halfVertical = fov.vertical / 2;
-//     return [
-//         [ `${pos.yaw - halfHorizontal}deg`, `${pos.pitch - halfVertical}deg` ],
-//         [ `${pos.yaw - halfHorizontal}deg`, `${pos.pitch + halfVertical}deg` ],
-//         [ `${pos.yaw + halfHorizontal}deg`, `${pos.pitch + halfVertical}deg` ],
-//         [ `${pos.yaw + halfHorizontal}deg`, `${pos.pitch - halfVertical}deg` ]
-//     ];
-// }
-
 export function createCameraPolygon(viewer, fov) {
   const rad = (d) => (d * Math.PI) / 180;
   const { width, height } = viewer.getSize();
