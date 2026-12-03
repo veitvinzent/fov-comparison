@@ -13,13 +13,14 @@ const viewer = new Viewer({
             id: 'add-camera',
             content: 'Add camera 🎥',
             title: 'Add camera',
-            onClick: (viewer) => addCamera()
+            onClick: addCamera
         },
         'fullscreen'
     ],
     plugins: [ MarkersPlugin ]
 });
 viewer.addEventListener('position-updated', updateMarkerPositions);
+viewer.addEventListener('hide-panel', cameraEditorClosed);
 
 function updateMarkerPositions() {
     markersPlugin.getMarkers().forEach(marker => {
@@ -31,13 +32,56 @@ function updateMarkerPositions() {
     });
 }
 
+const STYLE_CAMERA = { fill: 'rgba(255, 0, 0, 0.1)', stroke: 'red', strokeWidth: '3px' };
+const STYLE_CAMERA_SELECTED = { fill: 'rgba(255, 255, 0, 0.1)', stroke: 'yellow', strokeWidth: '3px' };
+
 const markersPlugin = viewer.getPlugin(MarkersPlugin);
-markersPlugin.addEventListener('select-marker', ({ marker }) => openCameraEditor(marker));
+let selectedMarker = null;
+let nextMarkerZIndex = 0;
+markersPlugin.addEventListener('select-marker', ({ marker }) => markerClicked(marker));
+
+function markerClicked(clickedMarker) {
+
+    let previousSelectedMarker = selectedMarker;
+
+    if (clickedMarker === selectedMarker) {
+        const sorted = markersPlugin.getMarkers().sort((a, b) => a.config.zIndex - b.config.zIndex);
+        const clickedIndex = sorted.findIndex(marker => marker.id === clickedMarker.id);
+        selectedMarker = sorted[(clickedIndex + 1) % sorted.length];
+    } else {
+        selectedMarker = clickedMarker;
+    }
+
+    if (selectedMarker !== previousSelectedMarker) {
+        if (previousSelectedMarker !== null) {
+            markersPlugin.updateMarker({
+                id: previousSelectedMarker.id,
+                svgStyle: STYLE_CAMERA
+            });
+        }
+        markersPlugin.updateMarker({
+            id: selectedMarker.id,
+            svgStyle: STYLE_CAMERA_SELECTED
+        });
+        openCameraEditor(selectedMarker);
+    }
+}
+
+// todo)) there might be multiple panels in the future, only call this when clicked panel is camera editor
+function cameraEditorClosed() {
+    if (selectedMarker) {
+        markersPlugin.updateMarker({
+            id: selectedMarker.id,
+            svgStyle: STYLE_CAMERA
+        });
+        selectedMarker = null;
+    }
+}
 
 function openCameraEditor(marker) {
     viewer.panel.show({
         id: 'camera-editor',
-        width: '350px', // TODO responsive?
+        width: '350px', // todo)) responsive
         content: document.querySelector('#camera-editor-template').innerHTML
     });
 
@@ -48,22 +92,16 @@ function openCameraEditor(marker) {
     const focalLengthInput = document.querySelector('#focal-length');
     focalLengthInput.value = marker.data.focalLength;
     focalLengthInput.addEventListener('input', () => updateCameraWithEditorData(marker));
-
-    const colorInput = document.querySelector('#color');
-    colorInput.value = marker.config.svgStyle.stroke;
-    colorInput.addEventListener('input', () => updateCameraWithEditorData(marker));
 }
 
 function updateCameraWithEditorData(marker) {
     const sensorName = document.querySelector('#sensor-name').value;
     const focalLength = document.querySelector('#focal-length').value;
-    const color = document.querySelector('#color').value;
     const fov = camera.calculateFov(camera.sensors[sensorName], focalLength);
 
     markersPlugin.updateMarker({
         id: marker.id,
         polygon: render.createCameraPolygon(viewer, fov),
-        svgStyle: { stroke: color },
         data: {
             sensorName: sensorName,
             focalLength: focalLength
@@ -76,16 +114,12 @@ function addCamera() {
         sensorName: 'full_frame',
         focalLength: 50
     };
+    const fov = camera.calculateFov(camera.sensors[data.sensorName], data.focalLength);
     markersPlugin.addMarker({
         id: `camera-${Date.now()}`,
-        // TODO select rect size based on camera sensor and focal length
-        polygon: render.createCameraPolygon(viewer, camera.calculateFov(camera.sensors[data.sensorName], data.focalLength)),
-        // TODO alternating colors for multiple cameras
-        svgStyle: {
-            fill: 'rgba(255, 0, 0, 0.20)',
-            stroke: 'red',
-            strokeWidth: '3px'
-        },
+        polygon: render.createCameraPolygon(viewer, fov),
+        svgStyle: STYLE_CAMERA,
+        config: { zIndex: nextMarkerZIndex++ },
         data: data
     });
 }
