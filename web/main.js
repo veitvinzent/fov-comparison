@@ -5,7 +5,8 @@ import * as render from './modules/render.js';
 
 const viewer = new Viewer({
     container: document.querySelector('#viewer'),
-    panorama: 'img/mountains.jpg',
+    panorama: 'img/roter-schirm.webp',
+    description: document.querySelector('#description').innerHTML,
     navbar: [
         'zoom',
         'move',
@@ -15,7 +16,8 @@ const viewer = new Viewer({
             title: 'Add camera',
             onClick: addCamera
         },
-        'fullscreen'
+        'fullscreen',
+        'description'
     ],
     plugins: [ MarkersPlugin ]
 });

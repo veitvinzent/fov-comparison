@@ -1,3 +1,7 @@
 body {
     margin: 0px;
 }
+
+.psv-navbar .psv-description-button {
+    margin-left: auto;
+}
