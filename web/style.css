@@ -5,3 +5,7 @@ body {
 .psv-navbar .psv-description-button {
     margin-left: auto;
 }
+
+.psv-panel a {
+    color: dodgerblue;
+}

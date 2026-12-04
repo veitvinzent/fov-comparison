@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    :root {
+      color: #000000;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color: #ffffff;
+      }
+    }
+  </style>
+  <rect
+    x="2"
+    y="13"
+    width="60"
+    height="38"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="4"
+  />
+  <text
+    x="32"
+    y="35"
+    text-anchor="middle"
+    dominant-baseline="middle"
+    font-family="Arial, sans-serif"
+    font-size="30"
+    fill="currentColor"
+  >3:2</text>
+</svg>
