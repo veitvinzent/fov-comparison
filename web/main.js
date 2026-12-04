@@ -22,7 +22,16 @@ const viewer = new Viewer({
     plugins: [ MarkersPlugin ]
 });
 viewer.addEventListener('position-updated', updateMarkerPositions);
-viewer.addEventListener('hide-panel', cameraEditorClosed);
+viewer.addEventListener('show-panel', ({ panelId }) => {
+    if (panelId !== PANEL_CAMERA_EDITOR && selectedCamera) {
+        deselectCamera(selectedCamera);
+    }
+});
+viewer.addEventListener('hide-panel', ({ panelId }) => {
+    if (panelId === PANEL_CAMERA_EDITOR && selectedCamera) {
+        deselectCamera(selectedCamera);
+    }
+});
 
 function updateMarkerPositions() {
     markersPlugin.getMarkers().forEach(marker => {
@@ -34,75 +43,73 @@ function updateMarkerPositions() {
     });
 }
 
+const PANEL_CAMERA_EDITOR = 'camera-editor';
 const STYLE_CAMERA = { fill: 'rgba(255, 0, 0, 0.1)', stroke: 'red', strokeWidth: '3px' };
 const STYLE_CAMERA_SELECTED = { fill: 'rgba(255, 255, 0, 0.1)', stroke: 'yellow', strokeWidth: '3px' };
 
 const markersPlugin = viewer.getPlugin(MarkersPlugin);
-let selectedMarker = null;
+let selectedCamera = null;
 let nextMarkerZIndex = 0;
 markersPlugin.addEventListener('select-marker', ({ marker }) => markerClicked(marker));
 
 function markerClicked(clickedMarker) {
 
-    let previousSelectedMarker = selectedMarker;
+    let previousSelectedCamera = selectedCamera;
 
-    if (clickedMarker === selectedMarker) {
+    if (clickedMarker === selectedCamera) {
         const sorted = markersPlugin.getMarkers().sort((a, b) => a.config.zIndex - b.config.zIndex);
         const clickedIndex = sorted.findIndex(marker => marker.id === clickedMarker.id);
-        selectedMarker = sorted[(clickedIndex + 1) % sorted.length];
+        selectedCamera = sorted[(clickedIndex + 1) % sorted.length];
     } else {
-        selectedMarker = clickedMarker;
+        selectedCamera = clickedMarker;
     }
 
-    if (selectedMarker !== previousSelectedMarker) {
-        if (previousSelectedMarker !== null) {
+    if (selectedCamera !== previousSelectedCamera) {
+        if (previousSelectedCamera !== null) {
             markersPlugin.updateMarker({
-                id: previousSelectedMarker.id,
+                id: previousSelectedCamera.id,
                 svgStyle: STYLE_CAMERA
             });
         }
         markersPlugin.updateMarker({
-            id: selectedMarker.id,
+            id: selectedCamera.id,
             svgStyle: STYLE_CAMERA_SELECTED
         });
-        openCameraEditor(selectedMarker);
+        openCameraEditor(selectedCamera);
     }
 }
 
-// todo)) there might be multiple panels in the future, only call this when clicked panel is camera editor
-function cameraEditorClosed() {
-    if (selectedMarker) {
-        markersPlugin.updateMarker({
-            id: selectedMarker.id,
-            svgStyle: STYLE_CAMERA
-        });
-        selectedMarker = null;
-    }
+function deselectCamera(camera) {
+    markersPlugin.updateMarker({
+        id: camera.id,
+        svgStyle: STYLE_CAMERA
+    });
+    selectedCamera = null;
 }
 
-function openCameraEditor(marker) {
+function openCameraEditor(camera) {
     viewer.panel.show({
-        id: 'camera-editor',
+        id: PANEL_CAMERA_EDITOR,
         width: '350px', // todo)) responsive
         content: document.querySelector('#camera-editor-template').innerHTML
     });
 
     const sensorNameInput = document.querySelector('#sensor-name');
-    sensorNameInput.value = marker.data.sensorName;
-    sensorNameInput.addEventListener('input', () => updateCameraWithEditorData(marker));
+    sensorNameInput.value = camera.data.sensorName;
+    sensorNameInput.addEventListener('input', () => updateCameraWithEditorData(camera));
 
     const focalLengthInput = document.querySelector('#focal-length');
-    focalLengthInput.value = marker.data.focalLength;
-    focalLengthInput.addEventListener('input', () => updateCameraWithEditorData(marker));
+    focalLengthInput.value = camera.data.focalLength;
+    focalLengthInput.addEventListener('input', () => updateCameraWithEditorData(camera));
 }
 
-function updateCameraWithEditorData(marker) {
+function updateCameraWithEditorData(camera) {
     const sensorName = document.querySelector('#sensor-name').value;
     const focalLength = document.querySelector('#focal-length').value;
     const fov = camera.calculateFov(camera.sensors[sensorName], focalLength);
 
     markersPlugin.updateMarker({
-        id: marker.id,
+        id: camera.id,
         polygon: render.createCameraPolygon(viewer, fov),
         data: {
             sensorName: sensorName,
