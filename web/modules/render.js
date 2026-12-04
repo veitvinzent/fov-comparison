@@ -1,3 +1,10 @@
+export function calculateFov(sensor, focalLength) {
+    return {
+        horizontal: 2 * Math.atan(sensor.width / (2 * focalLength)) * 180 / Math.PI,
+        vertical: 2 * Math.atan(sensor.height / (2 * focalLength)) * 180 / Math.PI
+    };
+}
+
 export function createCameraPolygon(viewer, fov) {
   const rad = (d) => (d * Math.PI) / 180;
   const { width, height } = viewer.getSize();

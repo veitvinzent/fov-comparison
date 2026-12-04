@@ -1,6 +1,6 @@
 import { Viewer } from '@photo-sphere-viewer/core';
 import { MarkersPlugin } from '@photo-sphere-viewer/markers-plugin';
-import * as camera from './modules/camera.js';
+import * as arsenal from './modules/arsenal.js';
 import * as render from './modules/render.js';
 
 const viewer = new Viewer({
@@ -35,7 +35,7 @@ viewer.addEventListener('hide-panel', ({ panelId }) => {
 
 function updateMarkerPositions() {
     markersPlugin.getMarkers().forEach(marker => {
-        const fov = camera.calculateFov(camera.sensors[marker.data.sensorName], marker.data.focalLength);
+        const fov = render.calculateFov(arsenal.sensors[marker.data.sensorName], marker.data.focalLength);
         markersPlugin.updateMarker({
             id: marker.id,
             polygon: render.createCameraPolygon(viewer, fov)
@@ -106,7 +106,7 @@ function openCameraEditor(camera) {
 function updateCameraWithEditorData(camera) {
     const sensorName = document.querySelector('#sensor-name').value;
     const focalLength = document.querySelector('#focal-length').value;
-    const fov = camera.calculateFov(camera.sensors[sensorName], focalLength);
+    const fov = render.calculateFov(arsenal.sensors[sensorName], focalLength);
 
     markersPlugin.updateMarker({
         id: camera.id,
@@ -123,7 +123,7 @@ function addCamera() {
         sensorName: 'full_frame',
         focalLength: 50
     };
-    const fov = camera.calculateFov(camera.sensors[data.sensorName], data.focalLength);
+    const fov = render.calculateFov(arsenal.sensors[data.sensorName], data.focalLength);
     markersPlugin.addMarker({
         id: `camera-${Date.now()}`,
         polygon: render.createCameraPolygon(viewer, fov),
