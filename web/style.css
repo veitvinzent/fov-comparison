@@ -9,3 +9,11 @@ body {
 .psv-panel a {
     color: dodgerblue;
 }
+
+.psv-custom-button {
+    transition: transform 200ms ease;
+}
+
+.psv-custom-button:hover {
+    transform: scale(1.1);
+}
