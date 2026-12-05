@@ -19,7 +19,8 @@ const viewer = new Viewer({
         'fullscreen',
         'description'
     ],
-    plugins: [ MarkersPlugin ]
+    // clickEventOnMarker: without it, the plugin swallows the viewer's click event when a marker is clicked
+    plugins: [[MarkersPlugin, { clickEventOnMarker: true }]]
 });
 viewer.addEventListener('position-updated', updateMarkerPositions);
 viewer.addEventListener('show-panel', ({ panelId }) => {
@@ -50,33 +51,42 @@ const STYLE_CAMERA_SELECTED = { fill: 'rgba(255, 255, 0, 0.1)', stroke: 'yellow'
 const markersPlugin = viewer.getPlugin(MarkersPlugin);
 let selectedCamera = null;
 let nextMarkerZIndex = 0;
-markersPlugin.addEventListener('select-marker', ({ marker }) => markerClicked(marker));
+viewer.addEventListener('click', ({ data }) => sphereClicked(data));
 
-function markerClicked(clickedMarker) {
+function sphereClicked({ yaw, pitch }) {
+    const hitCameras = markersPlugin.getMarkers()
+        .filter(marker => marker.id.startsWith('camera-'))
+        .filter(marker => render.isPointInPolygon({ yaw, pitch }, marker.config.polygon))
+        .sort((a, b) => b.config.zIndex - a.config.zIndex); // topmost first
 
-    let previousSelectedCamera = selectedCamera;
-
-    if (clickedMarker === selectedCamera) {
-        const sorted = markersPlugin.getMarkers().sort((a, b) => a.config.zIndex - b.config.zIndex);
-        const clickedIndex = sorted.findIndex(marker => marker.id === clickedMarker.id);
-        selectedCamera = sorted[(clickedIndex + 1) % sorted.length];
-    } else {
-        selectedCamera = clickedMarker;
+    if (hitCameras.length === 0) {
+        return;
     }
 
-    if (selectedCamera !== previousSelectedCamera) {
-        if (previousSelectedCamera !== null) {
-            markersPlugin.updateMarker({
-                id: previousSelectedCamera.id,
-                svgStyle: STYLE_CAMERA
-            });
-        }
-        markersPlugin.updateMarker({
-            id: selectedCamera.id,
-            svgStyle: STYLE_CAMERA_SELECTED
-        });
-        openCameraEditor(selectedCamera);
+    // cycle through the cameras under the clicked position, starting from the selected one
+    const currentIndex = hitCameras.findIndex(marker => marker === selectedCamera);
+    const nextCamera = currentIndex === -1
+        ? hitCameras[0]
+        : hitCameras[(currentIndex + 1) % hitCameras.length];
+
+    selectCamera(nextCamera);
+}
+
+function selectCamera(camera) {
+    if (camera === selectedCamera) {
+        return;
     }
+
+    if (selectedCamera) {
+        deselectCamera(selectedCamera);
+    }
+
+    selectedCamera = camera;
+    markersPlugin.updateMarker({
+        id: selectedCamera.id,
+        svgStyle: STYLE_CAMERA_SELECTED
+    });
+    openCameraEditor(selectedCamera);
 }
 
 function deselectCamera(camera) {
