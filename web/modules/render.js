@@ -5,14 +5,22 @@ export function calculateFov(sensor, focalLength) {
     };
 }
 
-export function createCameraPolygon(viewer, fov) {
+// Extent of a camera's frame rectangle around the screen center, in pixels
+export function frameExtent(viewer, fov) {
   const rad = (d) => (d * Math.PI) / 180;
-  const { width, height } = viewer.getSize();
+  const { height } = viewer.getSize();
 
   // Brennweite in Pixeln aus dem aktuellen vertikalen FOV (Grad)
   const f = (height / 2) / Math.tan(rad(viewer.state.vFov) / 2);
-  const dx = f * Math.tan(rad(fov.horizontal / 2));
-  const dy = f * Math.tan(rad(fov.vertical / 2));
+  return {
+    dx: f * Math.tan(rad(fov.horizontal / 2)),
+    dy: f * Math.tan(rad(fov.vertical / 2)),
+  };
+}
+
+export function createCameraPolygon(viewer, fov) {
+  const { width, height } = viewer.getSize();
+  const { dx, dy } = frameExtent(viewer, fov);
   const cx = width / 2;
   const cy = height / 2;
 
@@ -25,31 +33,11 @@ export function createCameraPolygon(viewer, fov) {
   });
 }
 
-// Ray casting in yaw/pitch space. Yaws are unwrapped sequentially (like PSV's
-// getPolygonCoherentPoints), so rings crossing the 180° meridian stay coherent.
-export function isPointInPolygon({ yaw, pitch }, polygon) {
-  const points = [];
-  let offset = 0;
-  for (let i = 0; i < polygon.length; i++) {
-    if (i > 0) {
-      if (polygon[i - 1][0] - polygon[i][0] > Math.PI) offset += 1;
-      if (polygon[i - 1][0] - polygon[i][0] < -Math.PI) offset -= 1;
-    }
-    points.push([polygon[i][0] + offset * 2 * Math.PI, polygon[i][1]]);
-  }
-
-  const centerYaw = points.reduce((sum, [vertexYaw]) => sum + vertexYaw, 0) / points.length;
-  const pointYaw = yaw + Math.round((centerYaw - yaw) / (2 * Math.PI)) * 2 * Math.PI;
-
-  let inside = false;
-  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-    const [vertexYaw, vertexPitch] = points[i];
-    const [previousYaw, previousPitch] = points[j];
-    const crosses = (vertexPitch > pitch) !== (previousPitch > pitch)
-      && pointYaw < (previousYaw - vertexYaw) * (pitch - vertexPitch) / (previousPitch - vertexPitch) + vertexYaw;
-    if (crosses) {
-      inside = !inside;
-    }
-  }
-  return inside;
+// All camera frames are rectangles centered on the screen (see frameExtent),
+// so a click hits a camera when its screen offset from the center is within
+// the frame extent.
+export function isPointInCameraFov(viewer, { viewerX, viewerY }, fov) {
+  const { width, height } = viewer.getSize();
+  const { dx, dy } = frameExtent(viewer, fov);
+  return Math.abs(viewerX - width / 2) <= dx && Math.abs(viewerY - height / 2) <= dy;
 }

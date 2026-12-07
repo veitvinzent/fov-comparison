@@ -53,10 +53,13 @@ let selectedCamera = null;
 let nextMarkerZIndex = 0;
 viewer.addEventListener('click', ({ data }) => sphereClicked(data));
 
-function sphereClicked({ yaw, pitch }) {
+function sphereClicked(clickData) {
     const hitCameras = markersPlugin.getMarkers()
         .filter(marker => marker.id.startsWith('camera-'))
-        .filter(marker => render.isPointInPolygon({ yaw, pitch }, marker.config.polygon))
+        .filter(marker => {
+            const fov = render.calculateFov(arsenal.sensors[marker.data.sensorName], marker.data.focalLength);
+            return render.isPointInCameraFov(viewer, clickData, fov);
+        })
         .sort((a, b) => b.config.zIndex - a.config.zIndex); // topmost first
 
     if (hitCameras.length === 0) {
