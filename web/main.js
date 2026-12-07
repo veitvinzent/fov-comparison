@@ -7,6 +7,7 @@ const viewer = new Viewer({
     container: document.querySelector('#viewer'),
     panorama: 'img/roter-schirm.webp',
     description: document.querySelector('#description').innerHTML,
+    defaultYaw: '115deg',
     navbar: [
         'zoom',
         'move',
@@ -52,6 +53,7 @@ const markersPlugin = viewer.getPlugin(MarkersPlugin);
 let selectedCamera = null;
 let nextMarkerZIndex = 0;
 viewer.addEventListener('click', ({ data }) => sphereClicked(data));
+addCamera();
 
 function sphereClicked(clickData) {
     const hitCameras = markersPlugin.getMarkers()
